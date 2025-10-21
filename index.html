@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Ekstrakurikuler Ceria</title>
+    <!-- Memuat Tailwind CSS untuk styling (CDN Publik) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat Lucide Icons untuk ikon (CDN Publik) -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        /* Menggunakan font Inter dari Google Fonts (CDN Publik) */
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--main-bg-color); /* Warna latar belakang utama */
+            transition: background-color 0.5s;
+        }
+        .card {
+            background-color: #ffffff;
+            border: 1px solid var(--main-border-color);
+            box-shadow: 0 10px 15px -3px var(--main-shadow-color), 0 4px 6px -4px var(--main-shadow-color);
+        }
+        .main-button {
+            background-color: var(--main-color);
+            transition: background-color 0.3s, transform 0.1s, opacity 0.3s;
+        }
+        .main-button:hover:not(:disabled) {
+            background-color: var(--main-color-dark);
+            transform: translateY(-1px);
+        }
+        .main-button:active:not(:disabled) {
+            transform: translateY(0);
+        }
+        .main-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        /* Default "Berbunga-bunga" Theme (Pink/Fuchsia) */
+        :root {
+            --main-color: #f472b6; /* Fuchsia 400 */
+            --main-color-dark: #ec4899; /* Fuchsia 500 */
+            --main-bg-color: #fce7f6; /* Pink 100 */
+            --main-border-color: #fbcfe8; /* Pink 300 */
+            --main-shadow-color: rgba(244, 114, 182, 0.4); /* Fuchsia 400 with opacity */
+        }
+        /* Loading spinner CSS */
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid #fff;
+            border-radius: 50%;
+            width: 16px;
+            height: 16px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- Kontainer Utama Aplikasi -->
+    <div id="app-container" class="w-full max-w-4xl min-h-[600px] card rounded-3xl p-6 md:p-10 transition-all duration-500 flex flex-col">
+
+        <!-- Header Aplikasi -->
+        <header class="mb-6 flex justify-between items-center border-b pb-4 border-pink-200">
+            <h1 id="app-title" class="text-3xl font-extrabold text-gray-800 flex items-center">
+                <span data-lucide="flower" class="w-8 h-8 mr-2" style="color: var(--main-color);"></span>
+                Ekstrakurikuler Ceria
+            </h1>
+            <div class="flex items-center space-x-4">
+                <button onclick="showThemePicker()" class="p-2 rounded-full hover:bg-pink-100 transition" title="Ubah Tema">
+                    <span data-lucide="palette" class="w-6 h-6 text-gray-600"></span>
+                </button>
+                <div id="user-info" class="hidden flex items-center space-x-3 bg-gray-100 p-2 rounded-full pr-3">
+                    <div class="text-right">
+                        <p class="font-semibold text-gray-700 text-sm" id="display-username"></p>
+                        <p class="text-xs text-gray-500" id="display-role"></p>
+                    </div>
+                    <!-- Tombol Keluar yang Diperbarui -->
+                    <button id="logout-button" onclick="handleLogout()" class="bg-red-500 hover:bg-red-600 text-white font-bold py-2 px-3 rounded-full text-sm flex items-center transition">
+                        <span data-lucide="log-out" class="w-4 h-4 mr-1"></span> Keluar
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Picker Tema (Tersembunyi Awalnya) -->
+        <div id="theme-picker" class="hidden absolute top-4 right-4 bg-white p-4 rounded-xl shadow-lg z-50 border border-gray-100">
+            <h3 class="font-bold mb-3 text-gray-700">Pilih Tema Bunga</h3>
+            <div class="flex space-x-3">
+                <button onclick="changeTheme('#f472b6')" class="w-8 h-8 rounded-full bg-fuchsia-400 border-2 border-white shadow-md hover:scale-110 transition"></button>
+                <button onclick="changeTheme('#4ade80')" class="w-8 h-8 rounded-full bg-green-400 border-2 border-white shadow-md hover:scale-110 transition"></button>
+                <button onclick="changeTheme('#60a5fa')" class="w-8 h-8 rounded-full bg-blue-400 border-2 border-white shadow-md hover:scale-110 transition"></button>
+                <button onclick="changeTheme('#facc15')" class="w-8 h-8 rounded-full bg-yellow-400 border-2 border-white shadow-md hover:scale-110 transition"></button>
+            </div>
+        </div>
+
+        <!-- Area Konten (Diisi oleh JS) -->
+        <main id="content-area" class="flex-grow">
+            <!-- Konten akan dimuat di sini (Login, Siswa, Pembina, Admin Dashboard) -->
+        </main>
+
+        <!-- Pesan/Modal Kustom (Ganti alert()) -->
+        <div id="custom-message" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden items-center justify-center z-50">
+            <div class="bg-white p-6 rounded-xl shadow-2xl max-w-sm w-full">
+                <h3 class="font-bold text-xl mb-3 text-gray-800" id="msg-title">Pesan</h3>
+                <p id="msg-body" class="text-gray-600 mb-4"></p>
+                <button onclick="hideMessage()" class="main-button text-white font-bold py-2 px-4 rounded-lg float-right">OK</button>
+                <div class="clear-both"></div>
+            </div>
+        </div>
+        
+        <!-- Absensi/Status Modal Kustom (Baru) -->
+        <div id="absensi-modal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden items-center justify-center z-50">
+            <div class="bg-white p-6 rounded-xl shadow-2xl max-w-lg w-full">
+                <h3 class="font-bold text-xl mb-4 text-gray-800 flex items-center">
+                    <span data-lucide="calendar-check" class="w-6 h-6 mr-2" style="color: var(--main-color);"></span> Catat Kehadiran Hari Ini
+                </h3>
+                <div id="absensi-form-content">
+                    <!-- Form content will be injected here -->
+                </div>
+                <div class="flex justify-end mt-4 space-x-2">
+                    <button onclick="hideAbsensiModal()" class="px-4 py-2 text-sm font-medium text-gray-600 bg-gray-100 rounded-lg hover:bg-gray-200 transition">Batal</button>
+                    <button id="submit-absensi-button" onclick="submitAbsensi()" class="main-button text-white text-sm py-2 px-4 rounded-lg flex items-center">
+                        <span id="submit-absensi-text">Kirim Catatan</span>
+                        <div id="submit-absensi-spinner" class="hidden spinner ml-2"></div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Firebase SDKs (CDN Publik) -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection, query, where, onSnapshot, updateDoc, writeBatch, deleteDoc, getDocs } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global variables provided by the environment
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : { /* Mock Config */ };
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        // Set Firestore log level for debugging
+        setLogLevel('Debug');
+
+        // Global state
+        let currentUserId = null;
+        let currentUserData = { username: null, role: null, selectedEskul: null };
+        let eskulList = ["Futsal", "Basket", "Voli", "Handball", "Badminton", "Tari", "Theater", "Pramuka", "Paskibra", "Silat", "Karate"];
+        let eskulData = {}; // Stores public eskul info
+        let siswaAttendanceToday = null; // Stores today's attendance status for Siswa
+        let unsubscribeListeners = []; // Array to hold all onSnapshot unsubscription functions
+
+        // --- Utility Functions ---
+
+        /** Shows a custom message box instead of alert() */
+        window.showMessage = (title, body) => {
+            document.getElementById('msg-title').innerText = title;
+            document.getElementById('msg-body').innerText = body;
+            document.getElementById('custom-message').classList.remove('hidden');
+            document.getElementById('custom-message').classList.add('flex');
+        };
+
+        /** Hides the custom message box */
+        window.hideMessage = () => {
+            document.getElementById('custom-message').classList.add('hidden');
+            document.getElementById('custom-message').classList.remove('flex');
+        };
+        
+        /** Shows the Absensi modal */
+        window.showAbsensiModal = () => {
+            // Cek apakah user sudah absen hari ini
+            if (siswaAttendanceToday) {
+                 showMessage("Sudah Absen", "Anda sudah absen hari ini. Lihat status di bawah.");
+                 return;
+            }
+            // Pastikan user adalah siswa dan terautentikasi
+            if (currentUserData.role !== 'siswa' || !currentUserId) {
+                 showMessage("Error", "Hanya siswa terautentikasi yang dapat melakukan absensi.");
+                 return;
+            }
+            
+            document.getElementById('absensi-form-content').innerHTML = renderAttendanceForm();
+            document.getElementById('absensi-modal').classList.remove('hidden');
+            document.getElementById('absensi-modal').classList.add('flex');
+            lucide.createIcons();
+        };
+
+        /** Hides the Absensi modal */
+        window.hideAbsensiModal = () => {
+            document.getElementById('absensi-modal').classList.add('hidden');
+            document.getElementById('absensi-modal').classList.remove('flex');
+        };
+
+        /** Generates Firestore path for a user's private document */
+        const getUserDocPath = (uid) => doc(db, `/artifacts/${appId}/users/${uid}/profile/data`);
+
+        /** Generates Firestore path for public eskul information */
+        const getEskulInfoDocPath = (eskulName) => doc(db, `/artifacts/${appId}/public/data/eskul_info/${eskulName}`);
+
+        /** Generates Firestore path for public attendance collection */
+        const getAttendanceCollectionPath = () => collection(db, `/artifacts/${appId}/public/data/attendance_records`);
+
+        /** Changes the "berbunga-bunga" theme colors */
+        window.changeTheme = (colorHex) => {
+            let darkColor, lightBg, lightBorder, shadowColor;
+            
+            // Simple logic to find a related dark/light color for the theme
+            switch(colorHex) {
+                case '#f472b6': // Fuchsia
+                    darkColor = '#ec4899';
+                    lightBg = '#fce7f6';
+                    lightBorder = '#fbcfe8';
+                    shadowColor = 'rgba(244, 114, 182, 0.4)';
+                    break;
+                case '#4ade80': // Green
+                    darkColor = '#22c55e';
+                    lightBg = '#dcfce7';
+                    lightBorder = '#bbf7d0';
+                    shadowColor = 'rgba(74, 222, 128, 0.4)';
+                    break;
+                case '#60a5fa': // Blue
+                    darkColor = '#3b82f6';
+                    lightBg = '#eff6ff';
+                    lightBorder = '#bfdbfe';
+                    shadowColor = 'rgba(96, 165, 250, 0.4)';
+                    break;
+                case '#facc15': // Yellow
+                    darkColor = '#eab308';
+                    lightBg = '#fefce8';
+                    lightBorder = '#fde68a';
+                    shadowColor = 'rgba(250, 204, 21, 0.4)';
+                    break;
+                default:
+                    return;
+            }
+
+            document.documentElement.style.setProperty('--main-color', colorHex);
+            document.documentElement.style.setProperty('--main-color-dark', darkColor);
+            document.documentElement.style.setProperty('--main-bg-color', lightBg);
+            document.documentElement.style.setProperty('--main-border-color', lightBorder);
+            document.documentElement.style.setProperty('--main-shadow-color', shadowColor);
+            lucide.createIcons(); // Re-render icons with new color
+            document.getElementById('theme-picker').classList.add('hidden'); // Close picker
+        };
+
+        window.showThemePicker = () => {
+             document.getElementById('theme-picker').classList.toggle('hidden');
+        }
+
+        /** Unsubscribes all active Firestore listeners */
+        const unsubscribeAll = () => {
+            unsubscribeListeners.forEach(unsub => {
+                if (typeof unsub === 'function') unsub();
+            });
+            unsubscribeListeners = [];
+        };
+
+
+        // --- Authentication and Role Handling ---
+
+        /** Simulates initial user data and determines role based on username/password */
+        const simulateLoginAndGetRole = (username, password) => {
+            const lowerUsername = username.toLowerCase().trim();
+
+            if (lowerUsername === 'admin' && password === '1111') {
+                return 'admin';
+            }
+            // Check for pembina_<eskul>
+            const isPembina = eskulList.some(e => lowerUsername === `pembina_${e.toLowerCase()}`) || lowerUsername.startsWith('pembina');
+            if (isPembina && password === '1111') {
+                return 'pembina';
+            }
+            if (password === '1212' && lowerUsername !== 'admin' && !lowerUsername.startsWith('pembina')) {
+                return 'siswa';
+            }
+
+            return null; // Login failed
+        };
+
+
+        /** Handles the login form submission */
+        window.handleLogin = async () => {
+            const username = document.getElementById('login-username').value;
+            const password = document.getElementById('login-password').value;
+
+            const role = simulateLoginAndGetRole(username, password);
+
+            if (!role) {
+                showMessage("Gagal Masuk", "Username atau Password salah. Silakan coba lagi.");
+                return;
+            }
+
+            if (!currentUserId) {
+                 showMessage("Error Otentikasi", "Sistem belum siap. Coba lagi sebentar.");
+                 return;
+            }
+
+            const userDocRef = getUserDocPath(currentUserId);
+            
+            try {
+                // Set the initial profile upon successful manual login
+                await setDoc(userDocRef, {
+                    username: username,
+                    role: role,
+                    selectedEskul: role === 'siswa' ? (currentUserData.selectedEskul || null) : 'N/A', // Preserve existing selection
+                    createdAt: currentUserData.createdAt || new Date().toISOString()
+                }, { merge: true });
+                
+                // onSnapshot listener in onAuthStateChanged will handle UI update
+            } catch (error) {
+                console.error("Error setting/updating user profile:", error);
+                showMessage("Error Data", "Terjadi masalah saat menyimpan data profil Anda.");
+            }
+        };
+
+        /** Logs out the user (reverts to anonymous) */
+        window.handleLogout = async () => {
+            try {
+                // Unsubscribe all active listeners immediately
+                unsubscribeAll();
+                
+                // Clear state related to login
+                currentUserData = { username: null, role: null, selectedEskul: null };
+                siswaAttendanceToday = null;
+                
+                // Change the current user state to anonymous sign-in state
+                await signInAnonymously(auth);
+            } catch (error) {
+                console.error("Error signing out:", error);
+                showMessage("Gagal Keluar", "Tidak dapat menyelesaikan proses keluar. Silakan coba refresh.");
+            }
+        };
+
+
+        // --- UI Rendering Functions ---
+
+        /** Renders the login screen */
+        const renderLoginScreen = () => {
+            unsubscribeAll(); // Clear all listeners when going back to login
+            const content = document.getElementById('content-area');
+            content.innerHTML = `
+                <div class="flex flex-col items-center justify-center h-full p-4">
+                    <div class="w-full max-w-sm card p-8 rounded-xl">
+                        <h2 class="text-2xl font-bold mb-6 text-center text-gray-800">Selamat Datang!</h2>
+                        <div class="mb-4">
+                            <label for="login-username" class="block text-sm font-medium text-gray-600 mb-1">Username (Nama Anda)</label>
+                            <input type="text" id="login-username" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-300 transition" placeholder="Contoh: budi/admin/pembina_futsal">
+                        </div>
+                        <div class="mb-6">
+                            <label for="login-password" class="block text-sm font-medium text-gray-600 mb-1">Password</label>
+                            <input type="password" id="login-password" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-300 transition" placeholder="Siswa: 1212, Pembina/Admin: 1111">
+                        </div>
+                        <button onclick="handleLogin()" class="w-full main-button text-white font-bold py-3 px-4 rounded-xl text-lg">
+                            Masuk Aplikasi
+                        </button>
+                        <p class="text-xs text-gray-400 mt-4 text-center">ID Pengguna: ${currentUserId || 'Anonim'}</p>
+                    </div>
+                </div>
+            `;
+            document.getElementById('user-info').classList.add('hidden');
+            lucide.createIcons();
+        };
+
+        /** Renders the main dashboard based on the user role */
+        const renderMainDashboard = (role) => {
+            // Unsubscribe existing role-specific listeners before rendering a new dashboard
+            unsubscribeAll(); 
+            
+            document.getElementById('display-username').innerText = currentUserData.username;
+            document.getElementById('display-role').innerText = role.toUpperCase();
+            document.getElementById('user-info').classList.remove('hidden');
+
+            switch (role) {
+                case 'admin':
+                    renderAdminDashboard();
+                    break;
+                case 'pembina':
+                    renderPembinaDashboard();
+                    break;
+                case 'siswa':
+                    renderSiswaDashboard();
+                    break;
+                default:
+                    showMessage("Error", "Peran pengguna tidak dikenali. Silakan coba masuk kembali.");
+                    handleLogout();
+            }
+            lucide.createIcons();
+        };
+
+        // --- Siswa Dashboard (Role: siswa) ---
+
+        const renderSiswaDashboard = () => {
+            const content = document.getElementById('content-area');
+            content.innerHTML = `
+                <h2 class="text-2xl font-bold mb-4 text-gray-700">Dashboard Siswa</h2>
+                <div id="siswa-content">
+                    <!-- Content will be injected by startSiswaListeners -->
+                    <p class="text-gray-500 text-center p-10">Memuat data...</p>
+                </div>
+            `;
+            startSiswaListeners();
+            lucide.createIcons();
+        };
+
+        const startSiswaListeners = () => {
+            // Check for auth readiness before starting listeners
+            if (!currentUserId || currentUserData.role !== 'siswa') return;
+            
+            const eskul = currentUserData.selectedEskul;
+            const today = new Date().toISOString().split('T')[0];
+
+            if (eskul) {
+                document.getElementById('siswa-content').innerHTML = renderSiswaEskulView();
+                
+                // 1. Listen to selected eskul info
+                const eskulRef = getEskulInfoDocPath(eskul);
+                const unsubEskul = onSnapshot(eskulRef, (docSnap) => {
+                    eskulData[eskul] = docSnap.data() || {};
+                    if(document.getElementById('siswa-content')) {
+                       document.getElementById('siswa-content').innerHTML = renderSiswaEskulView();
+                       lucide.createIcons();
+                    }
+                }, (error) => console.error("Error fetching eskul info (siswa):", error));
+                unsubscribeListeners.push(unsubEskul);
+
+                // 2. Listen to own attendance
+                const attendanceQuery = query(getAttendanceCollectionPath(), 
+                    where("userId", "==", currentUserId),
+                    where("eskul", "==", eskul)
+                );
+                const unsubAttendance = onSnapshot(attendanceQuery, (snapshot) => {
+                    const records = snapshot.docs.map(doc => doc.data());
+                    
+                    siswaAttendanceToday = records.find(r => r.date === today) || null;
+                    
+                    if (document.getElementById('siswa-attendance-list')) {
+                        document.getElementById('siswa-attendance-list').innerHTML = generateAttendanceListHTML(records);
+                    }
+                    if (document.getElementById('attendance-status-box')) {
+                        updateAttendanceStatusBox();
+                    }
+                    lucide.createIcons();
+                }, (error) => console.error("Error fetching attendance (siswa):", error));
+                unsubscribeListeners.push(unsubAttendance);
+
+            } else {
+                document.getElementById('siswa-content').innerHTML = renderSiswaEskulSelection();
+                
+                // Listen to all eskul info for selection
+                const eskulColRef = collection(db, `/artifacts/${appId}/public/data/eskul_info`);
+                const unsubAllEskul = onSnapshot(eskulColRef, (snapshot) => {
+                    snapshot.docs.forEach(doc => {
+                        eskulData[doc.id] = doc.data();
+                    });
+                    if (!currentUserData.selectedEskul && document.getElementById('eskul-selection-grid')) {
+                        document.getElementById('eskul-selection-grid').innerHTML = generateEskulSelectionGrid();
+                        lucide.createIcons();
+                    }
+                }, (error) => console.error("Error fetching all eskul info (siswa selection):", error));
+                unsubscribeListeners.push(unsubAllEskul);
+            }
+        };
+
+        /** Generates the HTML for Siswa to select an eskul */
+        const renderSiswaEskulSelection = () => {
+            return `
+                <div class="mt-8 p-6 card rounded-xl">
+                    <h3 class="text-xl font-semibold mb-4 text-gray-700">Pilih Ekstrakurikuler Anda</h3>
+                    <p class="text-sm text-pink-600 mb-6 flex items-center">
+                        <span data-lucide="info" class="w-4 h-4 mr-1"></span> Anda hanya bisa memilih satu eskul. Pilihlah dengan bijak!
+                    </p>
+                    <div id="eskul-selection-grid" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        ${generateEskulSelectionGrid()}
+                    </div>
+                </div>
+            `;
+        };
+        
+        const generateEskulSelectionGrid = () => {
+             return eskulList.map(eskul => `
+                <button onclick="selectEskul('${eskul}')" class="p-4 rounded-xl text-center border-2 border-gray-200 hover:border-pink-400 transition transform hover:scale-[1.02] bg-pink-50">
+                    <span data-lucide="activity" class="w-6 h-6 mx-auto mb-2 text-pink-600"></span>
+                    <p class="font-medium text-sm text-gray-700">${eskul}</p>
+                    <p class="text-xs text-gray-500 mt-1">${eskulData[eskul]?.pembina || 'Pembina Belum Ditentukan'}</p>
+                </button>
+            `).join('');
+        }
+
+
+        /** Saves the selected eskul to the user's profile */
+        window.selectEskul = async (eskul) => {
+            if (!currentUserId) {
+                 showMessage("Error", "Otentikasi pengguna tidak ditemukan.");
+                 return;
+            }
+            const userDocRef = getUserDocPath(currentUserId);
+            try {
+                await updateDoc(userDocRef, { selectedEskul: eskul });
+                showMessage("Berhasil!", `Anda berhasil memilih Ekstrakurikuler ${eskul}.`);
+                // The onSnapshot on user profile will trigger the UI update
+            } catch (error) {
+                console.error("Error selecting eskul:", error);
+                showMessage("Gagal", "Terjadi kesalahan saat memilih eskul.");
+            }
+        };
+
+        /** Generates the HTML for Siswa's selected eskul view (Absen, Info) */
+        const renderSiswaEskulView = () => {
+            const eskul = currentUserData.selectedEskul;
+            const info = eskulData[eskul] || {};
+            
+            return `
+                <div class="mt-4 grid md:grid-cols-3 gap-6">
+                    <!-- Informasi Eskul -->
+                    <div class="md:col-span-1 p-6 card rounded-xl bg-pink-50">
+                        <h3 class="text-xl font-bold mb-3 text-pink-700 flex items-center">
+                            <span data-lucide="book-open-text" class="w-5 h-5 mr-2"></span> Info ${eskul}
+                        </h3>
+                        <p class="text-sm text-gray-700 mb-4">${info.info || 'Informasi belum diperbarui oleh Admin.'}</p>
+                        <p class="text-xs text-gray-500">Pembina: <span class="font-semibold">${info.pembina || 'N/A'}</span></p>
+                        <p class="text-xs text-gray-500">Jadwal: <span class="font-semibold">${info.jadwal || 'N/A'}</span></p>
+                        <button onclick="unselectEskul()" class="text-xs text-red-500 mt-4 underline hover:text-red-700">
+                            Ganti Eskul
+                        </button>
+                    </div>
+
+                    <!-- Absen Kehadiran -->
+                    <div class="md:col-span-2 p-6 card rounded-xl">
+                        <h3 class="text-xl font-bold mb-4 text-gray-700 flex justify-between items-center">
+                            <span><span data-lucide="check-circle-2" class="w-5 h-5 mr-2 inline-block"></span> Absensi</span>
+                        </h3>
+                        
+                        <!-- Status Absen Hari Ini -->
+                        <div id="attendance-status-box" class="mb-4">
+                            ${updateAttendanceStatusBox(true)}
+                        </div>
+
+                        <!-- Tombol Absen - Membuka Modal -->
+                        <button id="absen-button" onclick="showAbsensiModal()" class="w-full main-button text-white text-sm py-3 px-4 rounded-xl flex items-center justify-center font-bold">
+                            Catat Kehadiran/Status Hari Ini
+                        </button>
+
+                        <p class="text-sm text-gray-600 mt-6 mb-2">Riwayat Kehadiran Anda:</p>
+                        
+                        <div class="max-h-64 overflow-y-auto" id="siswa-attendance-list">
+                            <p class="text-gray-500 text-sm">Memuat riwayat absensi...</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        };
+        
+        /** Generates the HTML for the attendance form inside the modal (New) */
+        const renderAttendanceForm = () => {
+            return `
+                <div class="mb-4">
+                    <label for="absen-status" class="block text-sm font-medium text-gray-600 mb-1">Pilih Status Kehadiran:</label>
+                    <select id="absen-status" onchange="handleStatusChange(this.value)" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-300 transition">
+                        <option value="Hadir" selected>Hadir</option>
+                        <option value="Sakit">Sakit</option>
+                        <option value="Izin">Izin</option>
+                        <option value="Alpha">Alpha</option>
+                    </select>
+                </div>
+                <div id="reason-field-container" class="mb-4 hidden">
+                    <label for="absen-reason" class="block text-sm font-medium text-gray-600 mb-1">Alasan (Wajib diisi untuk status non-Hadir):</label>
+                    <textarea id="absen-reason" rows="3" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-300 transition" placeholder="Contoh: Demam tinggi, Ada acara keluarga, Keterangan tidak ada"></textarea>
+                </div>
+                <p class="text-xs text-gray-500 mt-2">Pilih status Anda, dan berikan alasan jika Anda memilih Sakit, Izin, atau Alpha.</p>
+            `;
+        };
+
+        /** Handles visibility of reason field based on selected status (New) */
+        window.handleStatusChange = (status) => {
+            const reasonContainer = document.getElementById('reason-field-container');
+            const reasonInput = document.getElementById('absen-reason');
+            
+            if (status !== 'Hadir') {
+                reasonContainer.classList.remove('hidden');
+            } else {
+                reasonContainer.classList.add('hidden');
+            }
+            // Clear reason if switching back to Hadir
+            if (status === 'Hadir' && reasonInput) { 
+                reasonInput.value = '';
+            }
+        };
+
+        /** Submits the attendance form data from the modal (New) */
+        window.submitAbsensi = () => {
+             const submitButton = document.getElementById('submit-absensi-button');
+             const spinner = document.getElementById('submit-absensi-spinner');
+             
+             submitButton.disabled = true;
+             spinner.classList.remove('hidden');
+
+             const status = document.getElementById('absen-status').value;
+             let reason = document.getElementById('absen-reason').value.trim();
+             
+             // Validation: Reason is mandatory for non-Hadir status
+             if (status !== 'Hadir' && !reason) {
+                 showMessage("Input Wajib", `Anda harus memberikan alasan untuk status ${status}.`);
+                 submitButton.disabled = false;
+                 spinner.classList.add('hidden');
+                 return;
+             }
+             
+             // If Hadir is selected, reason is 'N/A'
+             if (status === 'Hadir') {
+                 reason = 'N/A';
+             }
+
+             // If Alpha is selected and reason is provided, use it, otherwise keep the provided reason.
+             if (status === 'Alpha' && reason === '') {
+                 reason = "Tidak ada keterangan/alasan.";
+             }
+
+             recordAttendance(status, reason).finally(() => {
+                 submitButton.disabled = false;
+                 spinner.classList.add('hidden');
+             });
+        };
+        
+        const updateAttendanceStatusBox = (initialRender = false) => {
+            const today = new Date().toLocaleDateString('id-ID', { year: 'numeric', month: 'long', day: 'numeric' });
+            const box = document.getElementById('attendance-status-box');
+            const button = document.getElementById('absen-button');
+            
+            let statusHTML = '';
+
+            if (siswaAttendanceToday) {
+                // Determine color and icon based on status (Updated)
+                let bgColor, borderColor, textColor, iconName;
+                const status = siswaAttendanceToday.status;
+                const reason = siswaAttendanceToday.reason;
+
+                if (status === 'Hadir') {
+                    [bgColor, borderColor, textColor, iconName] = ['bg-green-100', 'border-green-500', 'text-green-700', 'check-circle'];
+                } else if (status === 'Sakit' || status === 'Izin') {
+                    [bgColor, borderColor, textColor, iconName] = ['bg-yellow-100', 'border-yellow-500', 'text-yellow-700', 'alert-triangle'];
+                } else { // Alpha
+                    [bgColor, borderColor, textColor, iconName] = ['bg-red-100', 'border-red-500', 'text-red-700', 'x-circle'];
+                }
+
+                // Already attended
+                statusHTML = `
+                    <div class="${bgColor} border-l-4 ${borderColor} ${textColor} p-3 rounded-md">
+                        <p class="text-sm font-bold flex items-center mb-1">
+                             <span data-lucide="${iconName}" class="w-5 h-5 mr-2"></span>
+                             Status Hari Ini (${today}): <span class="ml-1 font-extrabold">${status.toUpperCase()}</span>
+                        </p>
+                        ${(reason && reason !== 'N/A') ? `<p class="text-xs">Alasan: ${reason}</p>` : ''}
+                    </div>
+                `;
+                if (button) {
+                   button.disabled = true;
+                   button.innerText = "Sudah Absen Hari Ini";
+                   button.classList.add('opacity-60', 'cursor-not-allowed');
+                   button.classList.remove('main-button');
+                }
+            } else {
+                // Not attended yet
+                statusHTML = `
+                    <div class="bg-yellow-100 border-l-4 border-yellow-500 text-yellow-700 p-3 rounded-md flex items-center">
+                        <span data-lucide="alert-triangle" class="w-5 h-5 mr-2"></span>
+                        <p class="text-sm font-medium">Anda belum mencatat kehadiran untuk kegiatan hari ini (${today}).</p>
+                    </div>
+                `;
+                if (button) {
+                    button.disabled = false;
+                    button.innerText = "Catat Kehadiran/Status Hari Ini";
+                    button.classList.remove('opacity-60', 'cursor-not-allowed');
+                    button.classList.add('main-button');
+                }
+            }
+            
+            if (box && !initialRender) {
+                box.innerHTML = statusHTML;
+                lucide.createIcons();
+            }
+            return statusHTML; // Return HTML on initial render
+        }
+
+        const generateAttendanceListHTML = (records) => {
+            if (records.length === 0) {
+                return `<p class="text-gray-500 text-sm p-2 text-center">Belum ada catatan absensi.</p>`;
+            }
+            
+            return records.sort((a, b) => new Date(b.date) - new Date(a.date)).map(record => {
+                // Updated to handle all statuses
+                let bgColor, borderColor, statusText;
+                
+                if (record.status === 'Hadir') {
+                    [bgColor, borderColor, statusText] = ['bg-green-50', 'border-green-500', 'text-green-700'];
+                } else if (record.status === 'Sakit' || record.status === 'Izin') {
+                    [bgColor, borderColor, statusText] = ['bg-yellow-50', 'border-yellow-500', 'text-yellow-700'];
+                } else { // Alpha
+                    [bgColor, borderColor, statusText] = ['bg-red-50', 'border-red-500', 'text-red-700'];
+                }
+                
+                const reasonDisplay = (record.reason && record.reason !== 'N/A') 
+                    ? `<p class="text-xs text-gray-500 italic mt-1">Alasan: ${record.reason}</p>` 
+                    : '';
+
+                return `
+                    <div class="flex justify-between items-start p-3 mb-2 rounded-lg ${bgColor} border-l-4 ${borderColor}">
+                        <div>
+                            <p class="font-medium text-gray-700">${new Date(record.date).toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
+                            ${reasonDisplay}
+                        </div>
+                        <span class="text-sm font-bold ${statusText} ml-4">${record.status.toUpperCase()}</span>
+                    </div>
+                `;
+            }).join('');
+        };
+        
+        /** Records attendance for the current day (Updated to accept status and reason) */
+        window.recordAttendance = async (status, reason = 'N/A') => {
+            
+            hideAbsensiModal(); 
+
+            if (!currentUserId || currentUserData.role !== 'siswa' || !currentUserData.selectedEskul) {
+                 showMessage("Error", "Anda harus login sebagai Siswa dan memilih Eskul.");
+                 return;
+            }
+
+            const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+            // Use currentUserId in recordId for uniqueness and ownership clarity
+            const recordId = `${currentUserData.selectedEskul}-${today}-${currentUserId}`; 
+            const recordRef = doc(getAttendanceCollectionPath(), recordId);
+            
+            try {
+                // Check if already exists (although modal check should prevent this)
+                const docSnap = await getDoc(recordRef);
+                if (docSnap.exists()) {
+                    showMessage("Sudah Absen", "Catatan absensi sudah ada. Status tidak diubah.");
+                    return;
+                }
+                
+                await setDoc(recordRef, {
+                    recordId: recordId,
+                    userId: currentUserId,
+                    username: currentUserData.username,
+                    eskul: currentUserData.selectedEskul,
+                    date: today,
+                    status: status, 
+                    reason: reason, 
+                    timestamp: new Date().toISOString()
+                });
+                
+                showMessage("Absen Berhasil!", `Kehadiran Anda hari ini dicatat sebagai: ${status}.`);
+
+            } catch (error) {
+                console.error("Error recording attendance:", error);
+                showMessage("Gagal Absen", "Terjadi kesalahan saat mencatat kehadiran. Error: " + error.message);
+            }
+        };
+
+        /** Resets the user's eskul choice */
+        window.unselectEskul = async () => {
+            if (!currentUserId) return;
+            const userDocRef = getUserDocPath(currentUserId);
+            try {
+                await updateDoc(userDocRef, { selectedEskul: null });
+                siswaAttendanceToday = null; // Reset attendance status
+                showMessage("Berhasil!", "Pilihan eskul Anda telah dihapus. Silakan pilih eskul baru.");
+            } catch (error) {
+                console.error("Error unselecting eskul:", error);
+                showMessage("Gagal", "Terjadi kesalahan saat mengganti eskul.");
+            }
+        }
+
+
+        // --- Pembina Dashboard (Role: pembina) ---
+
+        const renderPembinaDashboard = () => {
+            if (!currentUserId || currentUserData.role !== 'pembina') return;
+            
+            const username = currentUserData.username;
+            const usernameParts = username.toLowerCase().split('_');
+            const eskulName = usernameParts.length > 1 ? usernameParts.slice(1).map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(' ') : null;
+            
+            const eskulPembina = eskulList.find(e => e.toLowerCase() === eskulName.toLowerCase()) || 
+                                 eskulList.find(e => e.toLowerCase().includes(eskulName.toLowerCase()));
+
+            if (!eskulPembina) {
+                 const content = document.getElementById('content-area');
+                 content.innerHTML = `<div class="p-6 text-center text-red-600">Nama Pembina tidak terasosiasi dengan eskul manapun. Harap gunakan format 'pembina_namaeskul'.</div>`;
+                 return;
+            }
+
+            const content = document.getElementById('content-area');
+            content.innerHTML = `
+                <h2 class="text-2xl font-bold mb-4 text-pink-700 flex items-center">
+                    <span data-lucide="users" class="w-6 h-6 mr-2"></span> Monitoring Pembina: ${eskulPembina}
+                </h2>
+                <div class="grid md:grid-cols-2 gap-6">
+                    <div class="card p-5 rounded-xl">
+                        <h3 class="text-xl font-semibold mb-3 text-gray-700">Anggota Eskul (Berdasarkan Absensi)</h3>
+                        <div id="pembina-members-list" class="max-h-80 overflow-y-auto">
+                            <p class="text-gray-500">Memuat data anggota...</p>
+                        </div>
+                    </div>
+                    <div class="card p-5 rounded-xl">
+                        <h3 class="text-xl font-semibold mb-3 text-gray-700">Absensi Terbaru</h3>
+                        <div id="pembina-attendance-list" class="max-h-80 overflow-y-auto">
+                            <p class="text-gray-500">Memuat data absensi...</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Start listener for Pembina data
+            startPembinaListener(eskulPembina);
+            lucide.createIcons();
+        };
+
+        const startPembinaListener = (eskulPembina) => {
+             // Listen to attendance records for this eskul (this part works because it's public data)
+            const attendanceQuery = query(getAttendanceCollectionPath(), where("eskul", "==", eskulPembina));
+            const unsubPembina = onSnapshot(attendanceQuery, (snapshot) => {
+                const records = snapshot.docs.map(doc => doc.data());
+                displayPembinaAttendance(records);
+                displayPembinaMembers(records); 
+            }, (error) => console.error("Error fetching attendance (pembina):", error));
+            unsubscribeListeners.push(unsubPembina);
+        }
+
+        const displayPembinaMembers = (records) => {
+            const listEl = document.getElementById('pembina-members-list');
+            if (!listEl) return;
+
+            // Get unique members (by username) from attendance records
+            const memberUsernames = [...new Set(records.map(r => r.username))];
+
+            if (memberUsernames.length === 0) {
+                 listEl.innerHTML = `<p class="text-gray-500 text-center p-4">Belum ada anggota yang tercatat melalui absensi.</p>`;
+                 return;
+            }
+
+            listEl.innerHTML = memberUsernames.map(username => `
+                <div class="p-3 mb-2 rounded-lg bg-indigo-50 border-l-4 border-indigo-500">
+                    <p class="font-medium text-gray-700 flex items-center">
+                        <span data-lucide="user" class="w-4 h-4 mr-2"></span>
+                        ${username}
+                    </p>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        const displayPembinaAttendance = (records) => {
+            const listEl = document.getElementById('pembina-attendance-list');
+            if (listEl) {
+                if (records.length === 0) {
+                    listEl.innerHTML = `<p class="text-gray-500 text-center p-4">Belum ada absensi dicatat.</p>`;
+                    return;
+                }
+                
+                listEl.innerHTML = records.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp)).map(r => {
+                    let bgColor, borderColor;
+                    if (r.status === 'Hadir') {
+                        [bgColor, borderColor] = ['bg-green-50', 'border-green-500'];
+                    } else if (r.status === 'Sakit' || r.status === 'Izin') {
+                        [bgColor, borderColor] = ['bg-yellow-50', 'border-yellow-500'];
+                    } else { // Alpha
+                        [bgColor, borderColor] = ['bg-red-50', 'border-red-500'];
+                    }
+                    
+                    const reasonDisplay = (r.reason && r.reason !== 'N/A') 
+                        ? `<p class="text-xs text-gray-400 mt-1">Alasan: ${r.reason.substring(0, 30)}${r.reason.length > 30 ? '...' : ''}</p>` 
+                        : '';
+
+                    return `
+                        <div class="p-3 mb-2 rounded-lg ${bgColor} border-l-4 ${borderColor}">
+                            <p class="font-medium text-gray-700 flex justify-between items-center">
+                                <span>${r.username}</span>
+                                <span class="text-sm font-bold text-gray-700">${r.status.toUpperCase()}</span>
+                            </p>
+                            <p class="text-xs text-gray-500">${new Date(r.date).toLocaleDateString('id-ID', { year: 'numeric', month: 'short', day: 'numeric' })} - ${r.eskul}</p>
+                            ${reasonDisplay}
+                        </div>
+                    `;
+                }).join('');
+            }
+            lucide.createIcons();
+        };
+
+
+        // --- Admin Dashboard (Role: admin) ---
+
+        let allAttendanceRecords = [];
+
+        const renderAdminDashboard = () => {
+            if (!currentUserId || currentUserData.role !== 'admin') return;
+
+            const content = document.getElementById('content-area');
+            content.innerHTML = `
+                <h2 class="text-2xl font-bold mb-4 text-gray-700 flex items-center">
+                    <span data-lucide="key" class="w-6 h-6 mr-2"></span> Dashboard Admin
+                </h2>
+                <div class="flex space-x-4 mb-4 border-b pb-3">
+                    <button onclick="showAdminSection('info')" id="btn-admin-info" class="p-2 font-medium text-pink-600 border-b-2 border-pink-500">Kelola Info Eskul</button>
+                    <button onclick="showAdminSection('attendance')" id="btn-admin-attendance" class="p-2 font-medium text-gray-500 hover:text-pink-600 border-b-2 border-transparent">Kelola Absensi</button>
+                </div>
+                <div id="admin-main-section" class="pt-2">
+                    <!-- Section content goes here -->
+                </div>
+            `;
+            
+            startAdminListeners();
+            showAdminSection('info');
+            lucide.createIcons();
+        };
+        
+        const startAdminListeners = () => {
+             // 1. Listen to all public eskul info
+            const eskulInfoColRef = collection(db, `/artifacts/${appId}/public/data/eskul_info`);
+            const unsubEskul = onSnapshot(eskulInfoColRef, (snapshot) => {
+                snapshot.docs.forEach(doc => {
+                    eskulData[doc.id] = doc.data() || {};
+                });
+                if (document.getElementById('admin-info-content')) {
+                    document.getElementById('admin-info-content').innerHTML = renderAdminEskulInfoContent();
+                    lucide.createIcons();
+                }
+            }, (error) => console.error("Error fetching eskul info (admin):", error));
+            unsubscribeListeners.push(unsubEskul);
+
+            // 2. Listen to all attendance records
+            const unsubAttendance = onSnapshot(getAttendanceCollectionPath(), (snapshot) => {
+                allAttendanceRecords = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+                if (document.getElementById('admin-attendance-list')) {
+                    renderAdminAttendanceContent();
+                    lucide.createIcons();
+                }
+            }, (error) => console.error("Error fetching all attendance (admin):", error));
+            unsubscribeListeners.push(unsubAttendance);
+        }
+
+        window.showAdminSection = (section) => {
+            document.querySelectorAll('[id^="btn-admin-"]').forEach(btn => {
+                btn.classList.remove('text-pink-600', 'border-pink-500');
+                btn.classList.add('text-gray-500', 'border-transparent');
+            });
+            document.getElementById(`btn-admin-${section}`).classList.add('text-pink-600', 'border-pink-500');
+            document.getElementById(`btn-admin-${section}`).classList.remove('text-gray-500', 'border-transparent');
+
+            const mainSection = document.getElementById('admin-main-section');
+            if (section === 'info') {
+                mainSection.innerHTML = `
+                    <h3 class="text-xl font-semibold mb-4 text-gray-700">Ubah Informasi Ekstrakurikuler</h3>
+                    <div id="admin-info-content" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        ${renderAdminEskulInfoContent()}
+                    </div>
+                `;
+            } else if (section === 'attendance') {
+                mainSection.innerHTML = `
+                    <h3 class="text-xl font-semibold mb-4 text-gray-700">Kelola & Hapus Absensi</h3>
+                    <p class="text-sm text-gray-600 mb-4">Absensi yang baru dicatat muncul di sini. Admin dapat menghapus catatan yang salah.</p>
+                    <div id="admin-attendance-list" class="max-h-[400px] overflow-y-auto border border-gray-200 rounded-xl p-3">
+                        ${renderAdminAttendanceContent()}
+                    </div>
+                `;
+            }
+            lucide.createIcons();
+        };
+
+        const renderAdminEskulInfoContent = () => {
+            return eskulList.map(eskul => {
+                const info = eskulData[eskul] || {};
+                return `
+                    <div class="card p-4 rounded-xl border-t-4" style="border-top-color: var(--main-color);">
+                        <h4 class="font-bold text-lg mb-2 text-gray-800">${eskul}</h4>
+                        <div class="mb-2">
+                            <label class="block text-xs text-gray-500">Pembina:</label>
+                            <input type="text" id="admin-pembina-${eskul.replace(/\s/g, '_')}" value="${info.pembina || ''}" class="w-full p-2 border rounded-md text-sm">
+                        </div>
+                        <div class="mb-2">
+                            <label class="block text-xs text-gray-500">Jadwal:</label>
+                            <input type="text" id="admin-jadwal-${eskul.replace(/\s/g, '_')}" value="${info.jadwal || ''}" class="w-full p-2 border rounded-md text-sm">
+                        </div>
+                        <div class="mb-3">
+                            <label class="block text-xs text-gray-500">Info/Deskripsi:</label>
+                            <textarea id="admin-info-${eskul.replace(/\s/g, '_')}" rows="2" class="w-full p-2 border rounded-md text-sm">${info.info || ''}</textarea>
+                        </div>
+                        <button onclick="saveEskulInfo('${eskul}')" class="w-full main-button text-white text-sm py-2 px-3 rounded-lg">
+                            Simpan Perubahan
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        };
+        
+        window.saveEskulInfo = async (eskul) => {
+            const safeEskul = eskul.replace(/\s/g, '_');
+            const newPembina = document.getElementById(`admin-pembina-${safeEskul}`).value;
+            const newJadwal = document.getElementById(`admin-jadwal-${safeEskul}`).value;
+            const newInfo = document.getElementById(`admin-info-${safeEskul}`).value;
+
+            const eskulRef = getEskulInfoDocPath(eskul);
+            
+            try {
+                await setDoc(eskulRef, {
+                    pembina: newPembina,
+                    jadwal: newJadwal,
+                    info: newInfo
+                }, { merge: true });
+                
+                showMessage("Berhasil!", `Informasi ${eskul} berhasil diperbarui.`);
+            } catch (error) {
+                console.error("Error saving eskul info:", error);
+                showMessage("Gagal", "Terjadi kesalahan saat menyimpan informasi.");
+            }
+        };
+
+        const renderAdminAttendanceContent = () => {
+             const listEl = document.getElementById('admin-attendance-list');
+             if (!listEl) return;
+             
+             if (allAttendanceRecords.length === 0) {
+                 listEl.innerHTML = `<p class="text-gray-500 text-center p-4">Belum ada catatan absensi dalam sistem.</p>`;
+                 return;
+             }
+
+             // Sort by latest timestamp
+             const sortedRecords = allAttendanceRecords.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+             
+             listEl.innerHTML = sortedRecords.map(r => {
+                let bgColor, borderColor;
+                if (r.status === 'Hadir') {
+                    [bgColor, borderColor] = ['bg-green-50', 'border-green-500'];
+                } else if (r.status === 'Sakit' || r.status === 'Izin') {
+                    [bgColor, borderColor] = ['bg-yellow-50', 'border-yellow-500'];
+                } else { // Alpha
+                    [bgColor, borderColor] = ['bg-red-50', 'border-red-500'];
+                }
+                
+                const reasonDisplay = (r.reason && r.reason !== 'N/A') 
+                    ? `<p class="text-xs text-gray-400 mt-1 italic">Alasan: ${r.reason.substring(0, 50)}${r.reason.length > 50 ? '...' : ''}</p>` 
+                    : '';
+                 
+                return `
+                    <div id="record-${r.id}" class="flex items-start justify-between p-3 mb-2 rounded-lg ${bgColor} border-l-4 ${borderColor}">
+                        <div>
+                            <p class="font-bold text-gray-700">${r.username} <span class="font-normal text-sm text-gray-500">(${r.eskul})</span></p>
+                            <p class="text-sm text-gray-600">Status: <span class="font-semibold">${r.status.toUpperCase()}</span> pada ${new Date(r.date).toLocaleDateString('id-ID', { year: 'numeric', month: 'short', day: 'numeric' })}</p>
+                            ${reasonDisplay}
+                        </div>
+                        <button onclick="deleteAttendanceRecord('${r.id}')" class="text-red-500 hover:text-red-700 p-1 rounded-full hover:bg-red-200 transition" title="Hapus Absensi">
+                            <span data-lucide="trash-2" class="w-4 h-4"></span>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+             lucide.createIcons(); 
+        };
+
+        window.deleteAttendanceRecord = async (recordId) => {
+            const recordRef = doc(getAttendanceCollectionPath(), recordId);
+            try {
+                await deleteDoc(recordRef);
+                showMessage("Berhasil Dihapus", `Catatan absensi ID: ${recordId.substring(0, 10)}... telah dihapus.`);
+            } catch (error) {
+                console.error("Error deleting attendance:", error);
+                showMessage("Gagal Menghapus", "Terjadi kesalahan saat menghapus catatan absensi.");
+            }
+        };
+
+
+        // --- Firebase Initial Setup and Auth State Listener ---
+
+        /** Sets up initial public data and attempts authentication */
+        const initAuthAndData = async () => {
+            try {
+                // Initialize Eskul Info (Public Data)
+                const batch = writeBatch(db);
+                eskulList.forEach(eskul => {
+                    const eskulRef = getEskulInfoDocPath(eskul);
+                    batch.set(eskulRef, { 
+                        info: `Ekstrakurikuler ${eskul}. Bergabunglah untuk mengasah kemampuan di bidang ini!`, 
+                        pembina: 'Belum Ditentukan',
+                        jadwal: 'TBA'
+                    }, { merge: true });
+                });
+                await batch.commit();
+
+                // Attempt Authentication
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.error("Firebase Initialization/Auth failed:", error);
+                showMessage("Error Kritis", "Gagal menginisialisasi Firebase. Coba muat ulang.");
+            }
+        };
+
+        // This listener is the single source of truth for user state and data fetching lifecycle
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                currentUserId = user.uid;
+
+                // 1. Listen for user profile data (role, username, selectedEskul)
+                const userDocRef = getUserDocPath(currentUserId);
+                
+                // Unsubscribe the old profile listener if it exists, but don't unsubscribe everything yet
+                const oldProfileListener = unsubscribeListeners.find(unsub => unsub.name === 'profileListener');
+                if (oldProfileListener) oldProfileListener();
+                
+                const unsubProfile = onSnapshot(userDocRef, (docSnap) => {
+                    if (docSnap.exists()) {
+                        currentUserData = docSnap.data();
+                        
+                        // User has completed login (has a defined role)
+                        if (currentUserData.role) {
+                             renderMainDashboard(currentUserData.role);
+                        } else {
+                             // User is authenticated but hasn't completed the custom login form
+                             unsubscribeAll(); // Clear dashboard listeners
+                             renderLoginScreen();
+                        }
+                    } else {
+                        // Document doesn't exist (fresh authenticated user), show login
+                        unsubscribeAll(); // Clear dashboard listeners
+                        renderLoginScreen();
+                    }
+                }, (error) => {
+                    console.error("Error fetching user profile:", error);
+                    showMessage("Error Profile", "Gagal mengambil data profil Anda.");
+                    unsubscribeAll(); 
+                    renderLoginScreen(); 
+                });
+                
+                // Store the profile listener separately, as it manages the entire dashboard state
+                unsubProfile.name = 'profileListener';
+                unsubscribeListeners.push(unsubProfile);
+
+            } else {
+                // User is signed out (or initial anonymous state)
+                currentUserId = null;
+                currentUserData = { username: null, role: null, selectedEskul: null };
+                siswaAttendanceToday = null;
+                unsubscribeAll(); // Clear ALL listeners when signed out
+                renderLoginScreen();
+            }
+            lucide.createIcons();
+        });
+
+        initAuthAndData();
+    </script>
+</body>
+</html>
